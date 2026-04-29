@@ -4,7 +4,6 @@ const path = require('path');
 // Years: 2021-2033
 const years = [2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
 
-// Geographies with their region grouping
 const regions = {
   "North America": ["U.S.", "Canada"],
   "Europe": ["U.K.", "Germany", "Italy", "France", "Spain", "Russia", "Rest of Europe"],
@@ -13,45 +12,90 @@ const regions = {
   "Middle East & Africa": ["GCC", "South Africa", "Rest of Middle East & Africa"]
 };
 
-// New segment definitions with market share splits (proportions within each segment type)
-const segmentTypes = {
+/** Flat segment types (share of regional total within each type, sums to 1) */
+const flatSegmentTypes = {
+  "By Form": {
+    "Ready-to-Fill Powder": 0.26,
+    "Crushed / Graded Granules": 0.26,
+    "Fused Blocks / Lumps for Further Processing": 0.24,
+    "Customized Mesh / Particle Size Blends": 0.24
+  },
   "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.55,
-    "Warm or Normothermic Perfusion (35–37°C)": 0.45
+    "Low-Temperature Electrical Grade Fused Magnesia": 0.26,
+    "Medium-Temperature Electrical Grade Fused Magnesia": 0.26,
+    "High-Temperature Electrical Grade Fused Magnesia": 0.30,
+    "Specialty / Customized Electrical Grade Fused Magnesia": 0.18
   },
-  "By Organ Type": {
-    "Liver": 0.35,
-    "Heart": 0.22,
-    "Lung": 0.18,
-    "Kidney": 0.15,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 0.10
+  "By Treatment Type": {
+    "Untreated Electrical Grade Fused Magnesia": 0.28,
+    "Light Silicone-Treated Electrical Grade Fused Magnesia": 0.24,
+    "Silicone-Treated / Moisture-Resistant Electrical Grade Fused Magnesia": 0.28,
+    "Other Modified / Blended Electrical Grade Fused Magnesia": 0.20
   },
-  "Application / Use Case": {
-    "Organ Preservation": 0.30,
-    "Viability Assessment": 0.25,
-    "Physiologic Transport": 0.20,
-    "Reconditioning Marginal Organs": 0.15,
-    "Others (Research Use / Protocol development)": 0.10
-  },
-  "By End User": {
-    "Hospitals & Clinics": 0.40,
-    "Specialty Clinic/Centers": 0.25,
-    "Transplant Centers": 0.25,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 0.10
+  "By Sales Channel": {
+    "Direct Sales": 0.38,
+    "Distributor / Trader Sales": 0.40,
+    "Industrial Marketplace / Spot Sales": 0.22
   }
 };
 
-// Regional base values (USD Million) for 2021 - total market per region
-// Global Normothermic Machine Perfusion market ~$300M in 2021, growing ~12% CAGR
-const regionBaseValues = {
-  "North America": 120,
-  "Europe": 90,
-  "Asia Pacific": 50,
-  "Latin America": 20,
-  "Middle East & Africa": 15
+/** Nested: main application share of regional total, then sub-segment shares within main (each inner object sums to 1) */
+const endUseMainWeights = {
+  "Domestic Appliance Heating Elements": 0.14,
+  "Commercial Kitchen & Catering Heating Equipment": 0.11,
+  "Industrial Heating Elements & Process Heating Systems": 0.18,
+  "Mineral Insulated Cables & Fire-Resistant Cables": 0.15,
+  "Automotive Heating Components & Glow Plugs": 0.13,
+  "Electrical Insulation Components": 0.13,
+  "Railway, Infrastructure & Specialty Heating Applications": 0.16
 };
 
-// Country share within region (must sum to ~1.0)
+const endUseSubShares = {
+  "Domestic Appliance Heating Elements": {
+    "Water heaters / geysers": 0.34,
+    "Ovens and cooktops": 0.34,
+    "Others (Room heaters and space heating appliances, etc.)": 0.32
+  },
+  "Commercial Kitchen & Catering Heating Equipment": {
+    "Commercial ovens": 0.52,
+    "Others (Commercial boilers, etc.)": 0.48
+  },
+  "Industrial Heating Elements & Process Heating Systems": {
+    "Tubular heating elements": 0.36,
+    "Immersion heaters": 0.34,
+    "Others (Industrial boilers and process heating equipment, etc.)": 0.30
+  },
+  "Mineral Insulated Cables & Fire-Resistant Cables": {
+    "Mineral insulated heating cables": 0.36,
+    "Fire survival cables": 0.34,
+    "Others (Safety-critical wiring systems, etc.)": 0.30
+  },
+  "Automotive Heating Components & Glow Plugs": {
+    "Diesel engine glow plugs": 0.34,
+    "EV battery heating systems": 0.34,
+    "Others (Thermal management heating assemblies, etc.)": 0.32
+  },
+  "Electrical Insulation Components": {
+    "High-temperature electrical insulation parts": 0.36,
+    "Electrical terminals and connector insulation": 0.34,
+    "Others (Specialty insulation fillers, etc.)": 0.30
+  },
+  "Railway, Infrastructure & Specialty Heating Applications": {
+    "Railway point heating systems": 0.26,
+    "Track and rail de-icing systems": 0.26,
+    "Pipeline freeze protection systems": 0.24,
+    "Infrastructure heating systems": 0.24
+  }
+};
+
+const regionBaseValues = {
+  "North America": 118,
+  "Europe": 92,
+  "Asia Pacific": 54,
+  "Latin America": 21,
+  "Middle East & Africa": 16
+};
+
 const countryShares = {
   "North America": { "U.S.": 0.82, "Canada": 0.18 },
   "Europe": { "U.K.": 0.18, "Germany": 0.22, "Italy": 0.12, "France": 0.16, "Spain": 0.10, "Russia": 0.08, "Rest of Europe": 0.14 },
@@ -60,47 +104,53 @@ const countryShares = {
   "Middle East & Africa": { "GCC": 0.45, "South Africa": 0.25, "Rest of Middle East & Africa": 0.30 }
 };
 
-// Growth rates (CAGR) per region - slightly different for variety
 const regionGrowthRates = {
-  "North America": 0.115,
-  "Europe": 0.108,
-  "Asia Pacific": 0.145,
-  "Latin America": 0.125,
-  "Middle East & Africa": 0.118
+  "North America": 0.112,
+  "Europe": 0.106,
+  "Asia Pacific": 0.142,
+  "Latin America": 0.122,
+  "Middle East & Africa": 0.116
 };
 
-// Segment-specific growth multipliers (relative to regional base CAGR)
+/** Relative growth vs regional CAGR (around 1.0) */
 const segmentGrowthMultipliers = {
+  "By Form": {
+    "Ready-to-Fill Powder": 1.02,
+    "Crushed / Graded Granules": 1.04,
+    "Fused Blocks / Lumps for Further Processing": 1.01,
+    "Customized Mesh / Particle Size Blends": 1.08
+  },
   "By Type": {
-    "Sub-Normothermic Perfusion (20–34°C)": 0.95,
-    "Warm or Normothermic Perfusion (35–37°C)": 1.07
+    "Low-Temperature Electrical Grade Fused Magnesia": 1.06,
+    "Medium-Temperature Electrical Grade Fused Magnesia": 1.02,
+    "High-Temperature Electrical Grade Fused Magnesia": 1.09,
+    "Specialty / Customized Electrical Grade Fused Magnesia": 1.12
   },
-  "By Organ Type": {
-    "Liver": 1.08,
-    "Heart": 1.05,
-    "Lung": 1.12,
-    "Kidney": 0.95,
-    "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": 1.20
+  "By Treatment Type": {
+    "Untreated Electrical Grade Fused Magnesia": 0.98,
+    "Light Silicone-Treated Electrical Grade Fused Magnesia": 1.05,
+    "Silicone-Treated / Moisture-Resistant Electrical Grade Fused Magnesia": 1.07,
+    "Other Modified / Blended Electrical Grade Fused Magnesia": 1.10
   },
-  "Application / Use Case": {
-    "Organ Preservation": 0.92,
-    "Viability Assessment": 1.15,
-    "Physiologic Transport": 1.05,
-    "Reconditioning Marginal Organs": 1.18,
-    "Others (Research Use / Protocol development)": 1.10
+  "By Sales Channel": {
+    "Direct Sales": 1.03,
+    "Distributor / Trader Sales": 1.00,
+    "Industrial Marketplace / Spot Sales": 1.14
   },
-  "By End User": {
-    "Hospitals & Clinics": 0.98,
-    "Specialty Clinic/Centers": 1.10,
-    "Transplant Centers": 1.08,
-    "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": 1.05
+  "By End-use Application": {
+    "Domestic Appliance Heating Elements": 1.04,
+    "Commercial Kitchen & Catering Heating Equipment": 1.08,
+    "Industrial Heating Elements & Process Heating Systems": 1.06,
+    "Mineral Insulated Cables & Fire-Resistant Cables": 1.12,
+    "Automotive Heating Components & Glow Plugs": 1.15,
+    "Electrical Insulation Components": 1.05,
+    "Railway, Infrastructure & Specialty Heating Applications": 1.07
   }
 };
 
-// Volume multiplier: units per USD Million (rough: ~500 units per $1M for perfusion devices)
-const volumePerMillionUSD = 480;
+/** USD Million market — volume expressed in tons via multiplier below */
+const tonsPerMillionUSD = 22;
 
-// Seeded pseudo-random for reproducibility
 let seed = 42;
 function seededRandom() {
   seed = (seed * 16807 + 0) % 2147483647;
@@ -129,75 +179,83 @@ function generateTimeSeries(baseValue, growthRate, roundFn) {
   return series;
 }
 
+function generateFlatSegmentType(segType, segmentsObj, regionBase, regionGrowth, roundFn) {
+  const out = {};
+  for (const [segName, share] of Object.entries(segmentsObj)) {
+    const segGrowth = regionGrowth * (segmentGrowthMultipliers[segType][segName] || 1);
+    const segBase = regionBase * share;
+    out[segName] = generateTimeSeries(segBase, segGrowth, roundFn);
+  }
+  return out;
+}
+
+function generateEndUseApplication(regionBase, regionGrowth, roundFn) {
+  const out = {};
+  for (const [mainName, mainShare] of Object.entries(endUseMainWeights)) {
+    const subs = endUseSubShares[mainName];
+    const mainMultiplier = segmentGrowthMultipliers["By End-use Application"][mainName] || 1;
+    const mainBudget = regionBase * mainShare;
+    out[mainName] = {};
+    for (const [leafName, leafShare] of Object.entries(subs)) {
+      const segGrowth = regionGrowth * mainMultiplier * (1 + (seededRandom() - 0.5) * 0.04);
+      const segBase = mainBudget * leafShare;
+      out[mainName][leafName] = generateTimeSeries(segBase, segGrowth, roundFn);
+    }
+  }
+  return out;
+}
+
+function generateSegmentTypesForGeo(regionBase, regionGrowth, roundFn) {
+  const data = {};
+  for (const [segType, segmentsObj] of Object.entries(flatSegmentTypes)) {
+    data[segType] = generateFlatSegmentType(segType, segmentsObj, regionBase, regionGrowth, roundFn);
+  }
+  data["By End-use Application"] = generateEndUseApplication(regionBase, regionGrowth, roundFn);
+  return data;
+}
+
 function generateData(isVolume) {
   const data = {};
   const roundFn = isVolume ? roundToInt : roundTo1;
-  const multiplier = isVolume ? volumePerMillionUSD : 1;
+  const multiplier = isVolume ? tonsPerMillionUSD : 1;
 
-  // Generate data for each region and country
   for (const [regionName, countries] of Object.entries(regions)) {
     const regionBase = regionBaseValues[regionName] * multiplier;
     const regionGrowth = regionGrowthRates[regionName];
 
-    // Region-level data
-    data[regionName] = {};
-    for (const [segType, segments] of Object.entries(segmentTypes)) {
-      data[regionName][segType] = {};
-      for (const [segName, share] of Object.entries(segments)) {
-        const segGrowth = regionGrowth * segmentGrowthMultipliers[segType][segName];
-        const segBase = regionBase * share;
-        data[regionName][segType][segName] = generateTimeSeries(segBase, segGrowth, roundFn);
-      }
-    }
+    data[regionName] = generateSegmentTypesForGeo(regionBase, regionGrowth, roundFn);
 
-    // Add "By Country" for each region
     data[regionName]["By Country"] = {};
     for (const country of countries) {
       const cShare = countryShares[regionName][country];
-      // Use a slight variation of region growth per country
       const countryGrowthVariation = 1 + (seededRandom() - 0.5) * 0.06;
       const countryBase = regionBase * cShare;
       const countryGrowth = regionGrowth * countryGrowthVariation;
       data[regionName]["By Country"][country] = generateTimeSeries(countryBase, countryGrowth, roundFn);
     }
 
-    // Country-level data
     for (const country of countries) {
       const cShare = countryShares[regionName][country];
       const countryBase = regionBase * cShare;
       const countryGrowthVariation = 1 + (seededRandom() - 0.5) * 0.04;
       const countryGrowth = regionGrowth * countryGrowthVariation;
 
-      data[country] = {};
-      for (const [segType, segments] of Object.entries(segmentTypes)) {
-        data[country][segType] = {};
-        for (const [segName, share] of Object.entries(segments)) {
-          const segGrowth = countryGrowth * segmentGrowthMultipliers[segType][segName];
-          const segBase = countryBase * share;
-          // Add slight country-specific variation to segment share
-          const shareVariation = 1 + (seededRandom() - 0.5) * 0.1;
-          data[country][segType][segName] = generateTimeSeries(segBase * shareVariation, segGrowth, roundFn);
-        }
-      }
+      data[country] = generateSegmentTypesForGeo(countryBase, countryGrowth, roundFn);
     }
   }
 
   return data;
 }
 
-// Generate both datasets
 seed = 42;
 const valueData = generateData(false);
 seed = 7777;
 const volumeData = generateData(true);
 
-// Write files
 const outDir = path.join(__dirname, 'public', 'data');
 fs.writeFileSync(path.join(outDir, 'value.json'), JSON.stringify(valueData, null, 2));
 fs.writeFileSync(path.join(outDir, 'volume.json'), JSON.stringify(volumeData, null, 2));
 
 console.log('Generated value.json and volume.json successfully');
-console.log('Value geographies:', Object.keys(valueData).length);
-console.log('Volume geographies:', Object.keys(volumeData).length);
-console.log('Segment types:', Object.keys(valueData['North America']));
-console.log('Sample - North America, By Type:', JSON.stringify(valueData['North America']['By Type'], null, 2));
+console.log('Segment types (North America):', Object.keys(valueData['North America']));
+console.log('Sample By Form:', Object.keys(valueData['North America']['By Form']));

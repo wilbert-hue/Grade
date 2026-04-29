@@ -1,28 +1,64 @@
 {
   "Global": {
+    "By Form": {
+      "Ready-to-Fill Powder": {},
+      "Crushed / Graded Granules": {},
+      "Fused Blocks / Lumps for Further Processing": {},
+      "Customized Mesh / Particle Size Blends": {}
+    },
     "By Type": {
-      "Sub-Normothermic Perfusion (20–34°C)": {},
-      "Warm or Normothermic Perfusion (35–37°C)": {}
+      "Low-Temperature Electrical Grade Fused Magnesia": {},
+      "Medium-Temperature Electrical Grade Fused Magnesia": {},
+      "High-Temperature Electrical Grade Fused Magnesia": {},
+      "Specialty / Customized Electrical Grade Fused Magnesia": {}
     },
-    "By Organ Type": {
-      "Liver": {},
-      "Heart": {},
-      "Lung": {},
-      "Kidney": {},
-      "Others (Pancreas, Small bowel / Intestine, Composite Tissues / Limb Perfusion (emerging use cases))": {}
+    "By Treatment Type": {
+      "Untreated Electrical Grade Fused Magnesia": {},
+      "Light Silicone-Treated Electrical Grade Fused Magnesia": {},
+      "Silicone-Treated / Moisture-Resistant Electrical Grade Fused Magnesia": {},
+      "Other Modified / Blended Electrical Grade Fused Magnesia": {}
     },
-    "Application / Use Case": {
-      "Organ Preservation": {},
-      "Viability Assessment": {},
-      "Physiologic Transport": {},
-      "Reconditioning Marginal Organs": {},
-      "Others (Research Use / Protocol development)": {}
+    "By Sales Channel": {
+      "Direct Sales": {},
+      "Distributor / Trader Sales": {},
+      "Industrial Marketplace / Spot Sales": {}
     },
-    "By End User": {
-      "Hospitals & Clinics": {},
-      "Specialty Clinic/Centers": {},
-      "Transplant Centers": {},
-      "Others (Research Institutes/Centers, Organ Procurement Organizations, etc.)": {}
+    "By End-use Application": {
+      "Domestic Appliance Heating Elements": {
+        "Water heaters / geysers": {},
+        "Ovens and cooktops": {},
+        "Others (Room heaters and space heating appliances, etc.)": {}
+      },
+      "Commercial Kitchen & Catering Heating Equipment": {
+        "Commercial ovens": {},
+        "Others (Commercial boilers, etc.)": {}
+      },
+      "Industrial Heating Elements & Process Heating Systems": {
+        "Tubular heating elements": {},
+        "Immersion heaters": {},
+        "Others (Industrial boilers and process heating equipment, etc.)": {}
+      },
+      "Mineral Insulated Cables & Fire-Resistant Cables": {
+        "Mineral insulated heating cables": {},
+        "Fire survival cables": {},
+        "Others (Safety-critical wiring systems, etc.)": {}
+      },
+      "Automotive Heating Components & Glow Plugs": {
+        "Diesel engine glow plugs": {},
+        "EV battery heating systems": {},
+        "Others (Thermal management heating assemblies, etc.)": {}
+      },
+      "Electrical Insulation Components": {
+        "High-temperature electrical insulation parts": {},
+        "Electrical terminals and connector insulation": {},
+        "Others (Specialty insulation fillers, etc.)": {}
+      },
+      "Railway, Infrastructure & Specialty Heating Applications": {
+        "Railway point heating systems": {},
+        "Track and rail de-icing systems": {},
+        "Pipeline freeze protection systems": {},
+        "Infrastructure heating systems": {}
+      }
     },
     "By Region": {
       "North America": {

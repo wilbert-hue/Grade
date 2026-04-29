@@ -140,6 +140,41 @@ export function determineAggregationLevel(
 }
 
 /**
+ * Whether an aggregated data row exists for this parent segment name (same geography + type).
+ * Many JSON trees only have leaf paths — no parent totals — so leaves must still appear when a parent is selected.
+ */
+function hasAggregatedParentRow(
+  allRecords: DataRecord[],
+  geography: string,
+  segmentType: string,
+  parentSegmentName: string
+): boolean {
+  return allRecords.some(
+    r =>
+      r.geography === geography &&
+      r.segment_type === segmentType &&
+      r.is_aggregated === true &&
+      r.segment === parentSegmentName
+  )
+}
+
+function hierarchyRefsSegment(
+  hierarchy: DataRecord['segment_hierarchy'] | undefined,
+  segmentName: string
+): boolean {
+  if (!hierarchy || !segmentName) return false
+  return (
+    hierarchy.level_1 === segmentName ||
+    hierarchy.level_2 === segmentName ||
+    hierarchy.level_3 === segmentName ||
+    hierarchy.level_4 === segmentName ||
+    (hierarchy.level_5 !== undefined &&
+      hierarchy.level_5 !== '' &&
+      hierarchy.level_5 === segmentName)
+  )
+}
+
+/**
  * Filter data records based on current filter state
  * Now with automatic aggregation level detection
  */
@@ -397,25 +432,29 @@ export function filterData(
               }
             }
           } else {
-            // Check if this leaf's parent is one of the explicitly selected segments
-            // If so, the aggregated parent record is already included - skip the leaf to avoid double-counting
             const hierarchy = record.segment_hierarchy
-            const parentIsSelected = selectedLevel1Segments.some(selectedSeg =>
-              hierarchy.level_1 === selectedSeg
+            // When a parent is selected (e.g. End-use Application group), leaf rows exist under it but
+            // parent totals often do not. Only skip leaves when a real aggregated parent row exists.
+            const selectedParentForThisLeaf = selectedLevel1Segments.find(
+              (selectedSeg) =>
+                hierarchyRefsSegment(hierarchy, selectedSeg) &&
+                selectedSeg !== record.segment
             )
-
-            if (parentIsSelected && !isExplicitlySelectedSegment) {
-              // Parent aggregated record is already included - exclude this leaf child
-              // BUT if this leaf IS the explicitly selected segment (flat segment with no children),
-              // include it because there's no separate aggregated parent record for flat segments
+            if (
+              selectedParentForThisLeaf &&
+              !isExplicitlySelectedSegment &&
+              hasAggregatedParentRow(
+                data,
+                record.geography,
+                filters.segmentType,
+                selectedParentForThisLeaf
+              )
+            ) {
               return false
             }
 
-            // For other cases, check if this leaf belongs to any selected segment
             const belongsToSelectedSegment = selectedLevel1Segments.some(selectedSeg =>
-              hierarchy.level_1 === selectedSeg ||
-              hierarchy.level_2 === selectedSeg ||
-              record.segment === selectedSeg
+              hierarchyRefsSegment(hierarchy, selectedSeg) || record.segment === selectedSeg
             )
 
             if (!belongsToSelectedSegment) {
@@ -490,11 +529,7 @@ export function filterData(
 
           // Check if the selected segment is at any level in this record's hierarchy
           // This allows selecting a parent segment to include all its children
-          const hierarchyMatch = hierarchy.level_1 === seg.segment ||
-              hierarchy.level_2 === seg.segment ||
-              hierarchy.level_3 === seg.segment ||
-              hierarchy.level_4 === seg.segment ||
-              (hierarchy.level_5 && hierarchy.level_5 === seg.segment)
+          const hierarchyMatch = hierarchyRefsSegment(hierarchy, seg.segment)
 
           if (hierarchyMatch) {
             console.log('🔍 SEGMENT FILTER: Hierarchy match:', {
@@ -541,14 +576,7 @@ export function filterData(
           // ALWAYS check hierarchy for parent segment matching
           // This handles cases like: User selects "Parenteral" but records have segment="Intravenous"
           const hierarchy = record.segment_hierarchy
-          // Check if the selected segment is at any level in this record's hierarchy
-          return (
-            hierarchy.level_1 === selectedSegment ||
-            hierarchy.level_2 === selectedSegment ||
-            hierarchy.level_3 === selectedSegment ||
-            hierarchy.level_4 === selectedSegment ||
-            (hierarchy.level_5 && hierarchy.level_5 === selectedSegment)
-          )
+          return hierarchyRefsSegment(hierarchy, selectedSegment)
         })
       }
     }
@@ -1220,11 +1248,9 @@ export function prepareLineChartData(
         if (hasExplicitLevel1Selection) {
           // Check if this record matches one of the selected segments
           const matchedSegment = selectedSegmentNames.find(seg => {
-            // Direct match
             if (record.segment === seg) return true
-            // Hierarchy match - if this is a child record of a selected segment
             const hierarchy = record.segment_hierarchy
-            return hierarchy.level_1 === seg || hierarchy.level_2 === seg
+            return hierarchyRefsSegment(hierarchy, seg)
           })
 
           if (matchedSegment) {
@@ -1879,11 +1905,9 @@ export function prepareIntelligentMultiLevelData(
       if (hasExplicitLevel1Selection) {
         // Check if this record matches one of the selected segments
         const matchedSegment = selectedLevel1Segments.find((seg: string) => {
-          // Direct match
           if (record.segment === seg) return true
-          // Hierarchy match - if this is a child record of a selected segment
           const hierarchy = record.segment_hierarchy
-          return hierarchy.level_1 === seg || hierarchy.level_2 === seg
+          return hierarchyRefsSegment(hierarchy, seg)
         })
 
         if (matchedSegment) {
